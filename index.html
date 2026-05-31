@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>知识库定期复盘提醒器 - 知识库从不复盘？</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-violet-50 min-h-screen">
+    <nav class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+            <span class="text-sm text-gray-500">知识管理矩阵</span>
+            <h1 class="text-xl font-bold text-gray-800">知识库定期复盘提醒器</h1>
+            <button onclick="requestNotificationPermission()" class="text-purple-500 hover:text-purple-700"><i class="fa fa-bell mr-1"></i>开启提醒</button>
+        </div>
+    </nav>
+
+    <section class="bg-gradient-to-r from-purple-600 to-violet-600 text-white py-8">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <h2 class="text-2xl font-bold mb-2">知识库从不复盘？</h2>
+            <p class="opacity-90">设置定期复盘提醒，养成知识回顾习惯</p>
+        </div>
+    </section>
+
+    <section class="py-6">
+        <div class="max-w-7xl mx-auto px-4">
+            <!-- 统计 -->
+            <div class="grid md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white rounded-lg shadow p-4 text-center">
+                    <div class="text-2xl font-bold text-purple-500" id="totalReviews">0</div>
+                    <div class="text-sm text-gray-500">总复盘次数</div>
+                </div>
+                <div class="bg-white rounded-lg shadow p-4 text-center">
+                    <div class="text-2xl font-bold text-indigo-500" id="pendingReviews">0</div>
+                    <div class="text-sm text-gray-500">待复盘</div>
+                </div>
+                <div class="bg-white rounded-lg shadow p-4 text-center">
+                    <div class="text-2xl font-bold text-violet-500" id="activeReminders">0</div>
+                    <div class="text-sm text-gray-500">活跃提醒</div>
+                </div>
+                <div class="bg-white rounded-lg shadow p-4 text-center">
+                    <div class="text-2xl font-bold text-pink-500" id="streakDays">0</div>
+                    <div class="text-sm text-gray-500">连续天数</div>
+                </div>
+            </div>
+
+            <!-- 复盘项目列表 -->
+            <div class="bg-white rounded-lg shadow p-4 mb-6">
+                <h3 class="font-bold text-gray-700 mb-3"><i class="fa fa-list text-purple-500 mr-2"></i>复盘项目列表</h3>
+                <div id="reviewItems" class="space-y-2">
+                    <!-- Items will be rendered here -->
+                </div>
+            </div>
+
+            <!-- 添加复盘项目 -->
+            <div class="bg-white rounded-lg shadow p-4 mb-6">
+                <h3 class="font-bold text-gray-700 mb-3"><i class="fa fa-plus-circle text-purple-500 mr-2"></i>添加复盘项目</h3>
+                <div class="space-y-3">
+                    <input type="text" id="itemName" placeholder="项目名称（例：Obsidian笔记）" class="w-full px-3 py-2 rounded border">
+                    <textarea id="itemDesc" rows="2" placeholder="复盘内容（例：检查本周新增笔记，整理标签）" class="w-full px-3 py-2 rounded border"></textarea>
+                    <div class="grid md:grid-cols-3 gap-4">
+                        <select id="itemFrequency" class="px-3 py-2 rounded border">
+                            <option value="daily">每天</option>
+                            <option value="weekly">每周</option>
+                            <option value="monthly">每月</option>
+                            <option value="custom">自定义周期</option>
+                        </select>
+                        <input type="number" id="customDays" placeholder="自定义天数" class="px-3 py-2 rounded border" disabled>
+                        <button onclick="addItem()" class="bg-purple-500 text-white px-4 py-2 rounded hover:bg-purple-600"><i class="fa fa-plus mr-1"></i>添加</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 今日复盘 -->
+            <div class="bg-white rounded-lg shadow p-4 mb-6">
+                <h3 class="font-bold text-gray-700 mb-3"><i class="fa fa-calendar-check-o text-green-500 mr-2"></i>今日待复盘</h3>
+                <div id="todayReviews" class="space-y-2">
+                    <!-- Today's reviews will be rendered here -->
+                </div>
+                <button onclick="markAllDone()" class="mt-4 bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600 w-full"><i class="fa fa-check mr-1"></i>完成全部复盘</button>
+            </div>
+
+            <!-- 复盘模板 -->
+            <div class="bg-white rounded-lg shadow p-4">
+                <h3 class="font-bold text-gray-700 mb-3"><i class="fa fa-bookmark text-purple-500 mr-2"></i>复盘模板</h3>
+                <div class="grid md:grid-cols-3 gap-4">
+                    <div class="bg-purple-50 rounded p-3">
+                        <h4 class="font-bold text-purple-700 mb-2">KPT复盘法</h4>
+                        <p class="text-sm text-gray-600">Keep（保持）- Problem（问题）- Try（尝试）</p>
+                    </div>
+                    <div class="bg-indigo-50 rounded p-3">
+                        <h4 class="font-bold text-indigo-700 mb-2">GRAI复盘法</h4>
+                        <p class="text-sm text-gray-600">Goal- Result- Analysis- Insight</p>
+                    </div>
+                    <div class="bg-violet-50 rounded p-3">
+                        <h4 class="font-bold text-violet-700 mb-2">PDCA复盘法</h4>
+                        <p class="text-sm text-gray-600">Plan- Do- Check- Act</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="bg-white border-t py-4 text-center text-gray-500 text-sm mt-8">
+        <p>知识库定期复盘提醒器 | 知识管理矩阵</p>
+    </footer>
+
+    <script>
+        const defaultItems = [
+            {id: 1, name: "Obsidian笔记复盘", desc: "检查本周新增笔记，整理标签，删除无用内容", frequency: "weekly", lastReview: "2026-05-25", nextReview: getNextReviewDate("weekly")},
+            {id: 2, name: "读书笔记整理", desc: "回顾本周读书笔记，提炼核心观点", frequency: "weekly", lastReview: "2026-05-20", nextReview: getNextReviewDate("weekly")},
+            {id: 3, name: "项目文档更新", desc: "检查项目文档是否需要更新", frequency: "monthly", lastReview: "2026-05-01", nextReview: getNextReviewDate("monthly")},
+        ];
+
+        let items = JSON.parse(localStorage.getItem('reviewItems') || 'null') || defaultItems;
+        let reviewHistory = JSON.parse(localStorage.getItem('reviewHistory') || '[]');
+
+        function getNextReviewDate(frequency, lastDate = new Date()) {
+            const next = new Date(lastDate);
+            if (frequency === 'daily') next.setDate(next.getDate() + 1);
+            else if (frequency === 'weekly') next.setDate(next.getDate() + 7);
+            else if (frequency === 'monthly') next.setMonth(next.getMonth() + 1);
+            return next.toISOString().split('T')[0];
+        }
+
+        function renderAll() {
+            renderItems();
+            renderTodayReviews();
+            renderStats();
+            checkReminders();
+        }
+
+        function renderItems() {
+            const container = document.getElementById('reviewItems');
+            container.innerHTML = items.map(item => `
+                <div class="flex items-center justify-between bg-gray-50 rounded p-3">
+                    <div>
+                        <span class="font-bold text-gray-700">${item.name}</span>
+                        <span class="text-xs text-gray-500 ml-2">${item.frequency === 'daily' ? '每天' : item.frequency === 'weekly' ? '每周' : '每月'}</span>
+                        <p class="text-xs text-gray-500">${item.desc}</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs text-gray-500">下次：${item.nextReview}</div>
+                        <button onclick="deleteItem(${item.id})" class="text-xs text-gray-400 hover:text-red-500 mt-1"><i class="fa fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderTodayReviews() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayItems = items.filter(i => i.nextReview <= today);
+
+            const container = document.getElementById('todayReviews');
+            if (todayItems.length === 0) {
+                container.innerHTML = '<div class="text-center text-gray-500 py-4">今天没有需要复盘的项目</div>';
+            } else {
+                container.innerHTML = todayItems.map(item => `
+                    <div class="flex items-center justify-between bg-yellow-50 rounded p-3">
+                        <div>
+                            <span class="font-bold text-gray-700">${item.name}</span>
+                            <p class="text-xs text-gray-500">${item.desc}</p>
+                        </div>
+                        <button onclick="markDone(${item.id})" class="bg-green-500 text-white px-3 py-1 rounded text-sm hover:bg-green-600"><i class="fa fa-check mr-1"></i>完成</button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function renderStats() {
+            document.getElementById('totalReviews').textContent = reviewHistory.length;
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('pendingReviews').textContent = items.filter(i => i.nextReview <= today).length;
+            document.getElementById('activeReminders').textContent = items.length;
+
+            // Calculate streak
+            const sortedHistory = [...reviewHistory].sort((a, b) => new Date(b) - new Date(a));
+            let streak = 0;
+            let checkDate = new Date();
+            for (const date of sortedHistory) {
+                if (date === checkDate.toISOString().split('T')[0]) {
+                    streak++;
+                    checkDate.setDate(checkDate.getDate() - 1);
+                } else break;
+            }
+            document.getElementById('streakDays').textContent = streak;
+        }
+
+        function addItem() {
+            const name = document.getElementById('itemName').value.trim();
+            const desc = document.getElementById('itemDesc').value.trim();
+            const frequency = document.getElementById('itemFrequency').value;
+            if (!name) return alert('请输入项目名称');
+
+            items.push({
+                id: Date.now(),
+                name,
+                desc,
+                frequency,
+                lastReview: null,
+                nextReview: getNextReviewDate(frequency)
+            });
+            save(); renderAll();
+            document.getElementById('itemName').value = '';
+            document.getElementById('itemDesc').value = '';
+        }
+
+        function markDone(id) {
+            const item = items.find(i => i.id === id);
+            if (item) {
+                const today = new Date().toISOString().split('T')[0];
+                item.lastReview = today;
+                item.nextReview = getNextReviewDate(item.frequency, new Date());
+                reviewHistory.push(today);
+                save(); renderAll();
+            }
+        }
+
+        function markAllDone() {
+            const today = new Date().toISOString().split('T')[0];
+            items.forEach(item => {
+                if (item.nextReview <= today) {
+                    item.lastReview = today;
+                    item.nextReview = getNextReviewDate(item.frequency, new Date());
+                }
+            });
+            reviewHistory.push(today);
+            save(); renderAll();
+        }
+
+        function deleteItem(id) {
+            items = items.filter(i => i.id !== id);
+            save(); renderAll();
+        }
+
+        function save() {
+            localStorage.setItem('reviewItems', JSON.stringify(items));
+            localStorage.setItem('reviewHistory', JSON.stringify(reviewHistory));
+        }
+
+        function requestNotificationPermission() {
+            if ('Notification' in window) {
+                Notification.requestPermission().then(permission => {
+                    if (permission === 'granted') {
+                        alert('提醒已开启！每天会收到复盘提醒');
+                    }
+                });
+            } else {
+                alert('您的浏览器不支持通知功能');
+            }
+        }
+
+        function checkReminders() {
+            const today = new Date().toISOString().split('T')[0];
+            const pending = items.filter(i => i.nextReview <= today);
+            if (pending.length > 0 && Notification.permission === 'granted') {
+                new Notification('复盘提醒', {
+                    body: `今天有${pending.length}个项目需要复盘`,
+                    icon: 'https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css'
+                });
+            }
+        }
+
+        // Frequency select handler
+        document.getElementById('itemFrequency').addEventListener('change', function() {
+            document.getElementById('customDays').disabled = this.value !== 'custom';
+        });
+
+        renderAll();
+    </script>
+</body>
+</html>
